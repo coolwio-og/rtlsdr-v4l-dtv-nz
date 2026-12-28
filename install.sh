@@ -40,7 +40,7 @@ sudo modprobe -r dvb_usb_rtl28xxu rtl2832 r820t 2>/dev/null || true
 sudo modprobe dvb_usb_rtl28xxu
 
 echo "[4/6] Installing latest SDR++ .deb..."
-API_HOST="https://github.com"
+API_HOST="api.github.com"
 API_PATH="repos/AlexandreRouma/SDRPlusPlus/releases"
 DEB_URL=$(curl -s "https://${API_HOST}/${API_PATH}" | \
   jq -r '[.[].assets[] | select(.name | test("debian.*amd64\\.deb$|ubuntu.*amd64\\.deb$"))][0].browser_download_url')
