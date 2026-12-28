@@ -4,14 +4,14 @@ export PATH="$PATH:/usr/sbin:/sbin"
 
 echo "[1/6] Installing kernel headers & build dependencies..."
 sudo apt update || true
-sudo apt install -y dkms linux-headers-$(uname -r) build-essential cmake \
-  extra-cmake-modules git curl jq libusb-1.0-0-dev pkg-config \
+sudo apt install -y dkms linux-headers-amd64 build-essential cmake \
+  extra-cmake-modules git curl libusb-1.0-0-dev pkg-config \
+  libfftw3-dev libglfw3-dev libvolk-dev librtaudio-dev libzstd-dev \
   qt6-base-dev qt6-5compat-dev libkf6coreaddons-dev libkf6dbusaddons-dev \
   libkf6i18n-dev libkf6kio-dev libkf6solid-dev libkf6widgetsaddons-dev \
   libkf6windowsystem-dev libkf6xmlgui-dev libvlc-dev libdvbv5-dev libxss-dev
 
 echo "[2/6] Building RTL-SDR Blog V4/V4L userspace librtlsdr (for SDR++)..."
-# Remove stock librtlsdr0 if installed so SDR++ loads the V4L-capable /usr/local/lib version
 sudo apt remove -y librtlsdr0 librtlsdr-dev 2>/dev/null || true
 GH_HOST="github.com"
 BLOG_REPO="rtlsdrblog/rtl-sdr-blog.git"
@@ -26,7 +26,6 @@ sudo cmake --install /tmp/rtl-sdr-blog/build
 sudo ldconfig
 rm -rf /tmp/rtl-sdr-blog
 
-# Make sure NO blacklist file blocks Kaffeine's kernel DTV driver!
 sudo rm -f /etc/modprobe.d/blacklist-rtl*.conf /etc/modprobe.d/rtl-sdr-blacklist.conf
 sudo udevadm control --reload-rules && sudo udevadm trigger
 
@@ -39,18 +38,26 @@ sudo dkms install -m rtl-v4l-dvb -v 1.0 --force
 sudo modprobe -r dvb_usb_rtl28xxu rtl2832 r820t 2>/dev/null || true
 sudo modprobe dvb_usb_rtl28xxu
 
-echo "[4/6] Installing latest SDR++ .deb..."
-API_HOST="api.github.com"
-API_PATH="repos/AlexandreRouma/SDRPlusPlus/releases"
-DEB_URL=$(curl -s "https://${API_HOST}/${API_PATH}" | \
-  jq -r '[.[].assets[] | select(.name | test("debian.*amd64\\.deb$|ubuntu.*amd64\\.deb$"))][0].browser_download_url')
-if [ -n "$DEB_URL" ] && [ "$DEB_URL" != "null" ]; then
-  curl -L "$DEB_URL" -o /tmp/sdrpp.deb
-  sudo apt install -y /tmp/sdrpp.deb || (sudo dpkg -i /tmp/sdrpp.deb && sudo apt -f install -y)
-  rm -f /tmp/sdrpp.deb
-else
-  echo "Warning: Could not auto-fetch SDR++ .deb; install manually if needed."
-fi
+echo "[4/6] Building SDR++ from source (RTL-SDR enabled)..."
+SDRPP_REPO="AlexandreRouma/SDRPlusPlus.git"
+rm -rf /tmp/sdrpp-src
+git clone --depth 1 "https://${GH_HOST}/${SDRPP_REPO}" /tmp/sdrpp-src
+cmake -B /tmp/sdrpp-src/build -S /tmp/sdrpp-src \
+  -DCMAKE_INSTALL_PREFIX=/usr/local \
+  -DOPT_BUILD_RTL_SDR_SOURCE=ON \
+  -DOPT_BUILD_AIRSPY_SOURCE=OFF \
+  -DOPT_BUILD_AIRSPYHF_SOURCE=OFF \
+  -DOPT_BUILD_BLADERF_SOURCE=OFF \
+  -DOPT_BUILD_HACKRF_SOURCE=OFF \
+  -DOPT_BUILD_LIMESDR_SOURCE=OFF \
+  -DOPT_BUILD_PLUTOSDR_SOURCE=OFF \
+  -DOPT_BUILD_SDRPLAY_SOURCE=OFF \
+  -DOPT_BUILD_SOAPY_SOURCE=OFF \
+  -DOPT_BUILD_NEW_PORTAUDIO_SINK=OFF
+cmake --build /tmp/sdrpp-src/build -j$(nproc)
+sudo cmake --install /tmp/sdrpp-src/build
+sudo ldconfig
+rm -rf /tmp/sdrpp-src
 
 echo "[5/6] Building upstream Qt6 Kaffeine..."
 KDE_HOST="invent.kde.org"
@@ -80,4 +87,4 @@ StartupNotify=true
 DESKTOP
 
 update-desktop-database ~/.local/share/applications 2>/dev/null || true
-echo "All done! V4L librtlsdr, V4L DTV DKMS driver, SDR++, and Kaffeine (Freeview TV) are all installed and auto-switching."
+echo "All done! V4L librtlsdr, V4L DTV DKMS driver, SDR++, and Kaffeine (Freeview TV) are all installed."
