@@ -4,7 +4,7 @@ Custom hybrid Linux kernel DKMS driver (`dvb-usb-rtl28xxu` + `r820t`) enabling h
 
 ## Quick Install (Debian / Ubuntu)
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/coolwio-og/rtlsdr-v4l-dtv-nz.git
 cd rtlsdr-v4l-dtv-nz
 ./install.sh
 ```
