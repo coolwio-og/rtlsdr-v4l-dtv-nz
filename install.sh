@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -e
+export PATH="$PATH:/usr/sbin:/sbin"
 
 echo "[1/4] Installing kernel headers & build dependencies..."
 sudo apt update || true
